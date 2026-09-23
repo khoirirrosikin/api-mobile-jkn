@@ -1,0 +1,395 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+}
+
+model UserMjkn {
+    kodePenjamin    String          @id @map("kd_pj")
+    username        String          @map("usere")
+    password        String          @map("passworde")
+
+    penjamin        Penjamin        @relation(fields: [kodePenjamin], references: [kodePenjamin])
+    
+    @@map("password_asuransi")
+}
+
+model Penjamin {
+    kodePenjamin    String          @id @map("kd_pj")
+    namaPenjamin    String          @map("png_jawab")
+
+    userMjkn        UserMjkn?
+    registrasi      Registrasi[]
+    
+    @@map("penjamin")
+}
+
+model Dokter {
+  kodeDokter        String           @id @map("kd_dokter")
+  namaDokter        String           @map("nm_dokter")
+
+  dokterBpjs        DokterBpjs?
+  registrasi        Registrasi[]
+  jadwalDokter      JadwalDokter[]
+  pemeriksaan       Pemeriksaan[]
+  resepObat         ResepObat[]
+
+  @@map("dokter")
+}
+
+model DokterBpjs {
+  kodeDokter        String          @id @map("kd_dokter")
+  kodeDokterBpjs    String          @map("kd_dokter_bpjs")
+  
+  dokter            Dokter @relation(fields: [kodeDokter], references: [kodeDokter])
+
+  @@map("maping_dokter_dpjpvclaim")
+}
+
+model Poliklinik {
+  kodePoli        String           @id @map("kd_poli")
+  namaPoli        String           @map("nm_poli")
+
+  poliBpjs        PoliBpjs?
+  registrasi      Registrasi[]
+  jadwalDokter    JadwalDokter[]
+
+  @@map("poliklinik")
+}
+
+model PoliBpjs {
+  kodePoli        String          @id @map("kd_poli_rs")
+  kodePoliBpjs    String          @map("kd_poli_bpjs")
+  
+  poliklinik      Poliklinik      @relation(fields: [kodePoli], references: [kodePoli])
+
+  @@map("maping_poli_bpjs")
+}
+
+enum StatusRegistrasi {
+    Belum
+    Sudah
+    Batal
+    BerkasDiterima @map("Berkas Diterima")
+    Dirujuk
+    Meninggal
+    Dirawat
+    PulangPaksa @map("Pulang Paksa")
+}
+model Registrasi {
+    noRawat             String       @id @map("no_rawat")
+    noRekamMedis        String       @map("no_rkm_medis")
+    noRegistrasi        String       @map("no_reg")
+    tanggalRegistrasi   String       @map("tgl_registrasi")
+    jamRegistrasi       String       @map("jam_reg")
+    kodeDokter          String       @map("kd_dokter")
+    kodePoli            String       @map("kd_poli")
+    kodePenjamin        String       @map("kd_pj")
+    penanggungJawab     String       @map("p_jawab")
+    alamatPenanggungJawab String       @map("almt_pj")
+    hubunganPenanggungJawab String       @map("hubunganpj")
+    biayaRegistrasi     Float        @map("biaya_reg")
+    statusRegistrasi    StatusRegistrasi @map("stts")
+    statusDaftar        String       @map("stts_daftar")
+    statusPoli          String       @map("status_poli")
+    statusLanjut        String       @map("status_lanjut")
+    umurDaftar          Int          @map("umurdaftar")
+    statusUmur          String       @map("sttsumur")
+    statusBayar         String       @map("status_bayar")
+    
+
+    penjamin            Penjamin     @relation(fields: [kodePenjamin], references: [kodePenjamin])
+    poliklinik          Poliklinik   @relation(fields: [kodePoli], references: [kodePoli])
+    dokter              Dokter       @relation(fields: [kodeDokter], references: [kodeDokter])
+    pasien              Pasien       @relation(fields: [noRekamMedis], references: [noRekamMedis])
+
+    registrasiMobileJkn  RegistrasiMobileJkn[]
+    sepBpjs             SepBpjs[]
+    pemeriksaan         Pemeriksaan[]
+    bookingOperasi      BookingOperasi[]
+    resepObat           ResepObat[]
+    taskIdMobileJkn     TaskIdMobileJkn[]
+
+    @@unique([noRawat, noRekamMedis])
+    @@unique([noRawat, kodeDokter])
+    @@map("reg_periksa")
+}
+
+model Pasien {
+    noRekamMedis        String       @id @map("no_rkm_medis")
+    namaPasien          String       @map("nm_pasien")
+    noKtp               String       @map("no_ktp")
+    noBpjs              String       @map("no_peserta")
+    jenisKelamin        String       @map("jk")
+    tanggalLahir        String       @map("tgl_lahir")
+    alamat              String       @map("alamat")
+    noHP                String       @map("no_tlp")
+
+    registrasi          Registrasi[]
+    registrasiMobileJkn  RegistrasiMobileJkn[]
+    sepBpjs             SepBpjs[]
+    registrasiMobileJknBatal  RegistrasiMobileJknBatal[]
+    antreanFarmasi      AntreanFarmasi[]
+    
+    @@map("pasien")
+}
+
+model JadwalDokter {
+    kodeDokter        String          @map("kd_dokter")
+    kodePoli          String          @map("kd_poli")
+    hariKerja         String          @map("hari_kerja")
+    jamMulai          String          @map("jam_mulai")
+    jamSelesai        String          @map("jam_selesai")
+    kuota             Int             @map("kuota")
+    
+    dokter            Dokter          @relation(fields: [kodeDokter], references: [kodeDokter])
+    poliklinik        Poliklinik      @relation(fields: [kodePoli], references: [kodePoli])
+
+    @@id([kodeDokter, hariKerja, jamMulai])
+    @@map("jadwal")
+}
+
+model BookingOperasi {
+    noRawat           String            @map("no_rawat")
+    kodeTindakan      String            @map("kode_paket")
+    tanggal           String            @map("tanggal")
+    jamMulai          String            @map("jam_mulai")
+    jamSelesai        String            @map("jam_selesai")
+    status            String            @map("status")
+
+    paketOperasi      PaketOperasi      @relation(fields: [kodeTindakan], references: [kodeTindakan])
+    registrasi        Registrasi        @relation(fields: [noRawat], references: [noRawat])
+
+    @@id([noRawat, kodeTindakan, tanggal, jamMulai, jamSelesai])
+    @@map("booking_operasi")
+}
+
+model PaketOperasi {
+    kodeTindakan      String            @id @map("kode_paket")
+    namaTindakan      String            @map("nm_perawatan")
+    
+    bookingOperasi    BookingOperasi[]
+    @@map("paket_operasi")
+}
+
+enum StatusMobilejknBpjs {
+    Belum
+    Checkin
+    Batal
+    Gagal
+}
+model RegistrasiMobileJkn {
+    noBooking         String                @id @map("nobooking")
+    noRawat           String                @map("no_rawat")
+    noKtp             String                @map("nik")
+    noBpjs            String                @map("nomorkartu")
+    noHp              String                @map("nohp")
+    kodePoliBpjs      String                @map("kodepoli")
+    pasienBaru        String                @map("pasienbaru")
+    noRekamMedis      String                @map("norm")
+    tanggalPeriksa    String                @map("tanggalperiksa")
+    kodeDokterBpjs    String                @map("kodedokter")
+    jamPraktek        String                @map("jampraktek")
+    jenisKunjungan    String                @map("jeniskunjungan")
+    nomorReferensi    String                @map("nomorreferensi")
+    nomorAntrean      String                @map("nomorantrean")
+    angkaAntrean      String                @map("angkaantrean")
+    estimasiDilayani  String                @map("estimasidilayani")
+    kuotaJkn          Int                   @map("kuotajkn")
+    sisaKuotaJkn      Int                   @map("sisakuotajkn")
+    kuotaNonJkn       Int                   @map("kuotanonjkn")
+    sisaKuotaNonJkn   Int                   @map("sisakuotanonjkn")
+    status            StatusMobilejknBpjs   @map("status")
+    validasi          String              @map("validasi")
+    statusKirim       String                @map("statuskirim")
+
+    registrasi        Registrasi            @relation(fields: [noRawat, noRekamMedis], references: [noRawat, noRekamMedis])
+    pasien            Pasien                @relation(fields: [noRekamMedis], references: [noRekamMedis])
+
+    registrasiMobileJknBatal  RegistrasiMobileJknBatal?
+
+    @@map("referensi_mobilejkn_bpjs")
+}
+
+model RegistrasiMobileJknBatal {
+    noBooking            String          @id @map("nobooking")
+    noRekamMedis         String          @map("no_rkm_medis")
+    noRawatBatal         String          @map("no_rawat_batal")
+    nomorReferensi       String          @map("nomorreferensi")
+    tanggalBatal         String          @map("tanggalbatal")
+    keterangan           String          @map("keterangan")
+    statusKirim          String          @map("statuskirim")
+
+    registrasiMobileJkn  RegistrasiMobileJkn @relation(fields: [noBooking], references: [noBooking])
+    pasien               Pasien            @relation(fields: [noRekamMedis], references: [noRekamMedis])
+    
+    @@map("referensi_mobilejkn_bpjs_batal")
+}
+
+model TaskIdMobileJkn {
+    noRawat            String          @map("no_rawat")
+    taskId             String          @map("taskid")
+    waktu              DateTime        @map("waktu")
+
+    registrasi         Registrasi      @relation(fields: [noRawat], references: [noRawat])
+    @@id([noRawat, taskId])
+    @@map("referensi_mobilejkn_bpjs_taskid")
+}
+
+model SepBpjs {
+    noSep               String          @id @map("no_sep")
+    noRawat             String          @map("no_rawat")
+    tanggalSep          String          @map("tglsep")
+    tanggalRujukan      String          @map("tglrujukan")
+    noRujukan           String          @map("no_rujukan")
+    kodePpkRujukan      String          @map("kdppkrujukan")
+    namaPpkRujukan      String          @map("nmppkrujukan")
+    kodePpkPelayanan    String          @map("kdppkpelayanan")
+    namaPpkPelayanan    String          @map("nmppkpelayanan")
+    jenisPelayanan      String          @map("jnspelayanan")
+    catatan             String          @map("catatan")
+    diagnosaAwal        String          @map("diagawal")
+    namaDiagnosaAwal    String          @map("nmdiagnosaawal")
+    kodePoliTujuan      String          @map("kdpolitujuan")
+    namaPoliTujuan      String          @map("nmpolitujuan")
+    kelasRawat          String          @map("klsrawat")
+    kelasNaik           String          @map("klsnaik")
+    pembiayaan          String          @map("pembiayaan")
+    penanggungJawabNaikKelas   String          @map("pjnaikkelas")
+    lakalantas          String          @map("lakalantas")
+    user                String          @map("user")
+    noRekamMedis        String          @map("nomr")
+    namaPasien          String          @map("nama_pasien")
+    tanggalLahir        String          @map("tanggal_lahir")
+    peserta             String          @map("peserta")
+    jenisKelamin        String          @map("jkel")
+    noBpjs              String          @map("no_kartu")
+    tanggalPulang       String          @map("tglpulang")
+    asalRujukan         String          @map("asal_rujukan")
+    eksekutif           String          @map("eksekutif")
+    cob                 String          @map("cob")
+    noTelepon           String          @map("notelep")
+    katarak             String          @map("katarak")
+    tanggalKkl          String          @map("tglkkl")
+    keteranganKkl       String          @map("keterangankkl")
+    suplesi             String          @map("suplesi")
+    noSepSuplesi        String          @map("no_sep_suplesi")
+    kodePropinsi        String          @map("kdprop")
+    namaPropinsi        String          @map("nmprop")
+    kodeKabupaten       String          @map("kdkab")
+    namaKabupaten       String          @map("nmkab")
+    kodeKecamatan       String          @map("kdkec")
+    namaKecamatan       String          @map("nmkec")
+    noSkdp              String          @map("noskdp")
+    kodeDpjp            String          @map("kddpjp")
+    namaDpjp            String          @map("nmdpdjp")
+    tujuanKunjungan     String          @map("tujuankunjungan")
+    flagProsedur        String          @map("flagprosedur")
+    penunjang           String          @map("penunjang")
+    asesmenPelayanan    String          @map("asesmenpelayanan")
+    kodeDpjpLayanan     String          @map("kddpjplayanan")
+    namaDpjpLayanan     String          @map("nmdpjplayanan")
+
+    suratKontrolBpjs    SuratKontrolBpjs?
+    pasien              Pasien          @relation(fields: [noRekamMedis], references: [noRekamMedis])
+    registrasi          Registrasi      @relation(fields: [noRawat], references: [noRawat])
+
+    @@map("bridging_sep")
+}
+
+
+model SuratKontrolBpjs {
+    noSuratKontrol        String          @id @map("no_surat")
+    noSep                 String          @unique @map("no_sep")
+    tanggalSuratKontrol   String          @map("tgl_surat")
+    tanggalRencanaKontrol String          @map("tgl_rencana")
+    kodeDokterBpjs        String          @map("kd_dokter_bpjs")
+    namaDokterBpjs        String          @map("nm_dokter_bpjs")
+    kodePoliBpjs          String          @map("kd_poli_bpjs")
+    namaPoliBpjs          String          @map("nm_poli_bpjs")
+
+    sepBpjs               SepBpjs         @relation(fields: [noSep], references: [noSep])
+
+    @@map("bridging_surat_kontrol_bpjs")
+}
+
+model Pemeriksaan {
+    noRawat             String @map("no_rawat")
+    tanggalPemeriksaan  String @map("tgl_perawatan")
+    jamPemeriksaan      String @map("jam_rawat")
+    kodeDokter          String @map("nip")
+
+    registrasi          Registrasi @relation(fields: [noRawat, kodeDokter], references: [noRawat, kodeDokter])
+    dokter              Dokter @relation(fields: [kodeDokter], references: [kodeDokter])
+    
+    @@id(fields: [noRawat, tanggalPemeriksaan, jamPemeriksaan])
+    @@map("pemeriksaan_ralan")
+    
+}
+
+model AntreanFarmasi {
+    id              Int @id @default(autoincrement())
+    noAntrean       String? @map("no_antrian")
+    noRekamMedis    String @map("no_rekamedis")
+    namaPasien      String @map("nm_pasien")
+    statusAntrean   String @map("status_antrian")
+    tanggalAntrean  String @map("tgl_antrian")
+    keterangan      String @map("keterangan")
+    kategori        String @map("kategori")
+    createdAt       DateTime @default(now()) @map("created_date")
+    waktuProses     DateTime @default(now()) @map("waktu_proses")
+    waktuSelesai    DateTime? @map("waktu_selesai")
+    
+    pasien          Pasien @relation(fields: [noRekamMedis], references: [noRekamMedis])
+
+    @@map("t_antrian_farmasi")
+}
+
+model ResepObat {
+    noResep         String @id @map("no_resep")
+    noRawat         String @map("no_rawat")
+    tanggalResep    String @map("tgl_peresepan")
+    jamResep        String @map("jam_peresepan")
+    kodeDokter      String @map("nip")
+    status          String @map("status")
+
+    registrasi          Registrasi @relation(fields: [noRawat], references: [noRawat])
+    dokter              Dokter @relation(fields: [kodeDokter], references: [kodeDokter])
+
+    resepNonRacikan     ResepNonRacikan[]
+    resepRacikan        ResepRacikan[]
+    
+    @@map("resep_obat")
+}
+
+model ResepNonRacikan {
+    noResep         String @id @map("no_resep")
+    kodeObat        String @map("kode_brng")
+    jumlahObat      Int @map("jumlah")
+    aturanPakai     String @map("aturan_pakai")
+
+    resepObat       ResepObat @relation(fields: [noResep], references: [noResep])
+    
+    @@map("resep_dokter")
+}
+
+model ResepRacikan {
+    noResep         String @id @map("no_resep")
+    noRacikan       String @map("no_racik")
+    namaRacikan     String @map("nama_racik")
+    kodeRacikan     String @map("kode_racik")
+    jumlahRacikan      Int @map("jml_dr")
+    aturanPakai     String @map("aturan_pakai")
+
+    resepObat       ResepObat @relation(fields: [noResep], references: [noResep])
+    
+    @@map("resep_dokter_racikan")
+}
