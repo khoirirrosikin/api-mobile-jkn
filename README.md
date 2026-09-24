@@ -21,6 +21,13 @@ This project is a modern, decoupled API service re-engineered from the ground up
 - **Pharmacy Prescription Queue (*Antrean Farmasi*)**: Automated drug dispensing queueing for compound (*racikan*) and non-compound (*non-racikan*) prescriptions.
 - **Resilient Asynchronous Synchronization**: In-memory task queuing (`fastq`) with exponential retries and database audit trails for BPJS push endpoints.
 
+> [!IMPORTANT]
+> ### ⚠️ Critical Development Notices
+> 1. **BPJS Response Code Refactoring**:
+>    All API response codes must be refactored to strictly comply with BPJS Kesehatan (Mobile JKN Bridging) specifications. All responses (both success and error outcomes) must adhere to the BPJS metadata standard (`code` and `message`), ensuring appropriate metadata codes (e.g., `code: 200` for successful requests, `code: 201` for specific non-fatal conditions or missing records, and standard BPJS error codes) alongside matching HTTP status codes.
+> 2. **Dedicated Database Table for Pharmacy Queue (`t_antrian_farmasi`)**:
+>    The Pharmacy Queue feature requires creating a dedicated table (`t_antrian_farmasi`) in the SIMRS Khanza database mapped to the Prisma `AntreanFarmasi` model. This table is not part of default SIMRS Khanza installations and must be manually created before pharmacy endpoints are used.
+
 ---
 
 ## 🏗️ System Architecture & Interaction Flow
@@ -187,6 +194,10 @@ All responses conform to the standard BPJS JSON response format:
 }
 ```
 
+> [!WARNING]
+> **BPJS Response Code Standardization Required**:
+> All endpoints and error-handling layers must undergo a **response code refactoring** to fully adhere to the BPJS Mobile JKN bridging catalogue. Ensure that `metadata.code` and HTTP status codes strictly follow BPJS guidelines (e.g., `code: 200` on successful transactions, `code: 201` for specific non-fatal status or records not found, and standard BPJS error responses).
+
 ### 1. Authentication
 | Method | Endpoint | Auth | Description |
 | :--- | :--- | :---: | :--- |
@@ -269,13 +280,36 @@ BPJS_USER_KEY=your_user_key
 BPJS_SECRET_KEY=your_secret_key
 ```
 
-### 4. Generate Prisma Client
+### 4. Setup Pharmacy Queue Database Table (`t_antrian_farmasi`)
+The `t_antrian_farmasi` table **is not part of the default SIMRS Khanza schema**. Before running pharmacy queue features, you **must create this dedicated table** in your SIMRS database (e.g., `sik`) according to the Prisma `AntreanFarmasi` model.
+
+Execute the following SQL DDL query in your MySQL/MariaDB database:
+```sql
+CREATE TABLE IF NOT EXISTS `t_antrian_farmasi` (
+  `id` INT NOT NULL AUTO_INCREMENT,
+  `no_antrian` VARCHAR(100) DEFAULT NULL,
+  `no_rekamedis` VARCHAR(15) NOT NULL,
+  `nm_pasien` VARCHAR(100) NOT NULL,
+  `status_antrian` VARCHAR(100) NOT NULL,
+  `tgl_antrian` DATE NOT NULL,
+  `keterangan` TEXT DEFAULT NULL,
+  `kategori` VARCHAR(100) NOT NULL,
+  `created_date` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `waktu_proses` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `waktu_selesai` DATETIME DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  INDEX `idx_antrean_farmasi_tgl` (`tgl_antrian`),
+  INDEX `idx_antrean_farmasi_rm` (`no_rekamedis`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+```
+
+### 5. Generate Prisma Client
 Generates type-safe TypeScript definitions strictly offline without needing a running database:
 ```bash
 npx prisma generate
 ```
 
-### 5. Build and Run
+### 6. Build and Run
 ```bash
 # Type check without emitting files
 npm run build
